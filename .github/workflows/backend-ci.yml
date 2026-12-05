@@ -1,0 +1,72 @@
+
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - "global.json"
+      - "Directory.Build.*"
+      - "Directory.Packages.props"
+      - "NuGet.config"
+      - ".github/workflows/backend-ci.yml"
+
+  pull_request:
+    paths:
+      - "backend/**"
+      - "global.json"
+      - "Directory.Build.*"
+      - "Directory.Packages.props"
+      - "NuGet.config"
+      - ".github/workflows/backend-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore NuGet packages
+        run: dotnet restore backend/PredictiveMaintenance/PredictiveMaintenance.slnx
+
+      - name: Build solution
+        run: dotnet build backend/PredictiveMaintenance/PredictiveMaintenance.slnx --configuration Release --no-restore
+
+      - name: Run Unit Tests
+        run: >
+          dotnet test
+          backend/PredictiveMaintenance/PredictiveMaintenance.UnitTests/PredictiveMaintenance.UnitTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=unit-tests.trx"
+
+      - name: Run Integration Tests
+        run: >
+          dotnet test
+          backend/PredictiveMaintenance/PredictiveMaintenance.IntegrationTests/PredictiveMaintenance.IntegrationTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=integration-tests.trx"
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: "backend/PredictiveMaintenance/**/TestResults/*.trx"
+          if-no-files-found: ignore

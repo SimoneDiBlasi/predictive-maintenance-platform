@@ -1,5 +1,6 @@
 
 using PredictiveMaintenance.Api.Extensions;
+using PredictiveMaintenance.Api.Middleware;
 using PredictiveMaintenance.Extensions;
 using Serilog;
 
@@ -32,7 +33,8 @@ try
 
     // Register application services
     builder.Services.AddApplicationHealthChecks(builder.Configuration);
-
+    builder.Services.AddInternalServices();
+    builder.Services.AddExternalServices();
     // Register controllers
     builder.Services.AddControllers();
 
@@ -56,6 +58,7 @@ try
     app.UseHttpsRedirection();
     app.UseCors("FrontendPolicy");
     app.UseApplicationHealthChecks();
+    app.UseMiddleware<GlobalExceptionMiddleware>();
     app.UseAuthorization();
 
     // Map endpoints

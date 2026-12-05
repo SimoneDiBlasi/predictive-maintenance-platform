@@ -16,7 +16,13 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
     <PackageReference Include="Serilog.AspNetCore" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PredictiveMaintenance.Core\PredictiveMaintenance.Core.csproj" />
+    <ProjectReference Include="..\PredictiveMaintenance.Handlers\PredictiveMaintenance.Handlers.csproj" />
   </ItemGroup>
 
 </Project>

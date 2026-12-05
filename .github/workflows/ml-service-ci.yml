@@ -1,0 +1,59 @@
+
+name: ML Service CI
+
+on:
+  push:
+    paths:
+      - "ml-service/**"
+      - ".github/workflows/ml-service-ci.yml"
+
+  pull_request:
+    paths:
+      - "ml-service/**"
+      - ".github/workflows/ml-service-ci.yml"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Lint and Test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ml-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: ml-service/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Run Ruff
+        run: uv run ruff check .
+
+      - name: Run Tests
+        run: uv run pytest tests/ -v --junitxml=test-results.xml
+
+      - name: Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-service-test-results
+          path: ml-service/test-results.xml
+          if-no-files-found: ignore
