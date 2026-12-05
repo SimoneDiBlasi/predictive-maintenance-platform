@@ -1,14 +1,16 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+
+from ml_service.api.middleware import register_middlewares
 from ml_service.api.router import api_router
 from ml_service.config import get_settings
 from ml_service.core.logging import configure_logging, get_logger
-from ml_service.api.middleware import register_middlewares
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     logger = get_logger(__name__)
     logger.info("Application starting")
     yield

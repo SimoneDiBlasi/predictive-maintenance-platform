@@ -1,6 +1,7 @@
 import logging
 from time import perf_counter
 from uuid import uuid4
+
 from fastapi import FastAPI, Request, Response
 
 logger = logging.getLogger(__name__)
