@@ -39,7 +39,7 @@ function Home() {
     <main className="home">
       <section className="home__content">
         <h1 className="home__title">
-          Predictive Maintenance Platforms
+          Predictive Maintenance Platform
         </h1>
 
         <p className="home__description">
