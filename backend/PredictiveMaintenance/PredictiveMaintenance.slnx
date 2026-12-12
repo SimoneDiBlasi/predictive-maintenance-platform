@@ -2,6 +2,8 @@
   <Project Path="PredictiveMaintenance.Api/PredictiveMaintenance.Api.csproj" />
   <Project Path="PredictiveMaintenance.Core/PredictiveMaintenance.Core.csproj" />
   <Project Path="PredictiveMaintenance.Handlers/PredictiveMaintenance.Handlers.csproj" />
+  <Project Path="PredictiveMaintenance.IntegrationTests/PredictiveMaintenance.IntegrationTests.csproj" Id="80878231-6a21-43d7-a040-e5255bb0dc3e" />
   <Project Path="PredictiveMaintenance.Repository/PredictiveMaintenance.Repository.csproj" />
+  <Project Path="PredictiveMaintenance.UnitTests/PredictiveMaintenance.UnitTests.csproj" Id="732cd85d-0d6f-45d1-8b5f-506e75e42d1b" />
   <Project Path="PredictiveMaintenance/PredictiveMaintenance.csproj" />
 </Solution>
