@@ -1,6 +1,11 @@
 from typing import TypedDict
 
 
+class TimestampRange(TypedDict):
+    start: str
+    end: str
+
+
 class DatasetSummary(TypedDict):
     dataset_name: str
     records: int
@@ -8,6 +13,7 @@ class DatasetSummary(TypedDict):
     identifier_columns: list[str]
     feature_columns: list[str]
     target_columns: list[str]
-    product_type_distribution: dict[str, int]
     target_distribution: dict[str, dict[int, int]]
     missing_values: dict[str, int]
+    timestamp_range: TimestampRange
+    machines: int

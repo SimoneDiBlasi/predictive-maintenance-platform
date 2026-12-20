@@ -1,66 +1,47 @@
-
 import pandas as pd
 
 from ml_service.datasets.constants import (
-    FEATURE_COLUMNS,
+    NUMERIC_FEATURE_COLUMNS,
     TARGET_COLUMNS,
 )
-
-
-def _encode_categorical_features(dataset: pd.DataFrame) -> pd.DataFrame:
-    """
-    Encode categorical features using one-hot encoding.
-
-    Args:
-        dataset: Dataset containing the model input features.
-
-    Returns:
-        DataFrame with categorical features encoded.
-    """
-    return pd.get_dummies(
-        dataset[FEATURE_COLUMNS],
-        columns=["Type"],
-        dtype=int,
-    )
 
 
 def calculate_feature_correlations(
     dataset: pd.DataFrame,
 ) -> pd.DataFrame:
     """
-    Calculate Pearson correlations between input features.
+    Calculate Pearson correlations between numerical input features.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
+        dataset: Validated predictive maintenance dataset.
 
     Returns:
-        Correlation matrix between encoded input features.
+        Correlation matrix between numerical input features.
     """
-    encoded_features = _encode_categorical_features(dataset)
-
-    return encoded_features.corr(method="pearson")
+    return dataset[NUMERIC_FEATURE_COLUMNS].corr(
+        method="pearson"
+    )
 
 
 def calculate_feature_target_correlations(
     dataset: pd.DataFrame,
 ) -> pd.DataFrame:
     """
-    Calculate Pearson correlations between input features and targets.
+    Calculate Pearson correlations between numerical features and targets.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
+        dataset: Validated predictive maintenance dataset.
 
     Returns:
-        Correlation matrix between input features and target variables.
+        Correlation matrix between numerical features and targets.
     """
-    encoded_features = _encode_categorical_features(dataset)
+    combined_dataset = dataset[
+        [*NUMERIC_FEATURE_COLUMNS, *TARGET_COLUMNS]
+    ]
 
-    combined_dataset = pd.concat(
-        [encoded_features, dataset[TARGET_COLUMNS]],
-        axis=1,
-    )
+    correlations = combined_dataset.corr(method="pearson")
 
-    return combined_dataset.corr(method="pearson").loc[
-        encoded_features.columns,
+    return correlations.loc[
+        NUMERIC_FEATURE_COLUMNS,
         TARGET_COLUMNS,
     ]

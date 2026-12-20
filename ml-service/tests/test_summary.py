@@ -1,4 +1,3 @@
-
 import pandas as pd
 import pytest
 
@@ -9,47 +8,46 @@ from ml_service.types.dataset import DatasetSummary
 
 @pytest.fixture
 def valid_dataset() -> pd.DataFrame:
-    """
-    Create a valid AI4I 2020 dataset for testing.
-    """
-    data = {
-        "UDI": [1, 2, 3],
-        "Product ID": ["L47181", "M14860", "H29424"],
-        "Type": ["L", "M", "H"],
-        "Air temperature [K]": [298.1, 298.2, 298.3],
-        "Process temperature [K]": [308.6, 308.7, 308.8],
-        "Rotational speed [rpm]": [1551, 1408, 1498],
-        "Torque [Nm]": [42.8, 46.3, 45.0],
-        "Tool wear [min]": [0, 3, 5],
-        "Machine failure": [0, 1, 0],
-        "TWF": [0, 1, 0],
-        "HDF": [0, 0, 0],
-        "PWF": [0, 0, 0],
-        "OSF": [0, 0, 0],
-        "RNF": [0, 0, 0],
-    }
-
-    return pd.DataFrame(data, columns=REQUIRED_COLUMNS)
+    """Create valid telemetry for two machines with shared timestamps."""
+    return pd.DataFrame(
+        {
+            "MachineId": ["M001", "M001", "M002", "M002"],
+            "Timestamp": pd.date_range(
+                "2024-01-01",
+                periods=2,
+                freq="min",
+            ).tolist()
+            * 2,
+            "Temperature_C": [70.0, 75.0, 80.0, 85.0],
+            "Vibration_mm_s": [2.0, 2.5, 3.0, 3.5],
+            "RotationalSpeed_RPM": [1400, 1500, 1600, 1700],
+            "Load_Percent": [50.0, 60.0, 70.0, 80.0],
+            "Pressure_bar": [5.0, 5.1, 5.2, 5.3],
+            "Current_A": [12.0, 13.0, 14.0, 15.0],
+            "OperatingHours": [4000.0, 4001.0, 4000.0, 4001.0],
+            "MachineFailureNext24h": [0, 1, 0, 0],
+        },
+        columns=REQUIRED_COLUMNS,
+    )
 
 
 def test_summarize_dataset_returns_expected_structure(
     valid_dataset: pd.DataFrame,
 ) -> None:
-    """
-    The summary should contain all expected fields.
-    """
+    """Summary should contain all expected fields."""
     summary = summarize_dataset(valid_dataset)
 
     expected_keys = {
         "dataset_name",
         "records",
         "columns",
+        "machines",
         "identifier_columns",
         "feature_columns",
         "target_columns",
-        "product_type_distribution",
         "target_distribution",
         "missing_values",
+        "timestamp_range",
     }
 
     assert set(summary.keys()) == expected_keys
@@ -59,79 +57,57 @@ def test_summarize_dataset_returns_expected_structure(
 def test_summarize_dataset_returns_correct_metadata(
     valid_dataset: pd.DataFrame,
 ) -> None:
-    """
-    The summary should report the correct dataset metadata.
-    """
+    """Summary should report correct dataset metadata."""
     summary: DatasetSummary = summarize_dataset(valid_dataset)
 
-    assert summary["dataset_name"] == (
-        "AI4I 2020 Predictive Maintenance"
-    )
-    assert summary["records"] == 3
-    assert summary["columns"] == 14
+    assert summary["dataset_name"] == "Machine Telemetry (100 Machines)"
+    assert summary["records"] == 4
+    assert summary["columns"] == 10
+    assert summary["machines"] == 2
 
 
-def test_summarize_dataset_returns_product_type_distribution(
+def test_summarize_dataset_returns_target_distribution(
     valid_dataset: pd.DataFrame,
 ) -> None:
-    """
-    The summary should report the distribution of product types.
-    """
+    """Summary should report the target distribution."""
     summary = summarize_dataset(valid_dataset)
 
-    assert summary["product_type_distribution"] == {
-        "H": 1,
-        "L": 1,
-        "M": 1,
+    assert summary["target_distribution"] == {
+        "MachineFailureNext24h": {
+            0: 3,
+            1: 1,
+        }
     }
 
 
-@pytest.mark.parametrize(
-    ("target", "expected_distribution"),
-    [
-        ("Machine failure", {0: 2, 1: 1}),
-        ("TWF", {0: 2, 1: 1}),
-        ("HDF", {0: 3, 1: 0}),
-        ("PWF", {0: 3, 1: 0}),
-        ("OSF", {0: 3, 1: 0}),
-        ("RNF", {0: 3, 1: 0}),
-    ],
-)
-def test_summarize_dataset_returns_target_distribution(
+def test_summarize_dataset_returns_timestamp_range(
     valid_dataset: pd.DataFrame,
-    target: str,
-    expected_distribution: dict[int, int],
 ) -> None:
-    """
-    The summary should report the distribution of each target.
-    """
+    """Summary should report the dataset timestamp range."""
     summary = summarize_dataset(valid_dataset)
 
-    assert summary["target_distribution"][target] == (
-        expected_distribution
-    )
+    assert summary["timestamp_range"] == {
+        "start": "2024-01-01T00:00:00",
+        "end": "2024-01-01T00:01:00",
+    }
 
 
 def test_summarize_dataset_returns_missing_values(
     valid_dataset: pd.DataFrame,
 ) -> None:
-    """
-    The summary should report missing values for every column.
-    """
-    valid_dataset.loc[0, "Torque [Nm]"] = None
+    """Summary should report missing values for every column."""
+    valid_dataset.loc[0, "Load_Percent"] = None
 
     summary = summarize_dataset(valid_dataset)
 
-    assert summary["missing_values"]["Torque [Nm]"] == 1
+    assert summary["missing_values"]["Load_Percent"] == 1
     assert sum(summary["missing_values"].values()) == 1
 
 
 def test_summarize_dataset_does_not_modify_input(
     valid_dataset: pd.DataFrame,
 ) -> None:
-    """
-    Generating a summary should not modify the original dataset.
-    """
+    """Generating a summary should not modify the dataset."""
     original_dataset = valid_dataset.copy(deep=True)
 
     summarize_dataset(valid_dataset)

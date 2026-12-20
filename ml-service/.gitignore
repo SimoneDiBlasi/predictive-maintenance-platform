@@ -29,6 +29,9 @@ data/
 datasets/
 artifacts/
 checkpoints/
+!src/ml_service/datasets/
+!src/ml_service/datasets/**
+src/ml_service/datasets/**/__pycache__/
 
 # Trained models
 *.pkl

@@ -1,32 +1,31 @@
 import pandas as pd
 
 from ml_service.datasets.constants import (
-    FEATURE_COLUMNS,
+    NUMERIC_FEATURE_COLUMNS,
     TARGET_COLUMNS,
+    TIMESTAMP_COLUMN,
 )
 
 
 def describe_features(dataset: pd.DataFrame) -> pd.DataFrame:
     """
-    Generate descriptive statistics for the dataset features.
+    Generate descriptive statistics for numerical dataset features.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
+        dataset: Validated predictive maintenance dataset.
 
     Returns:
         DataFrame containing descriptive statistics for each feature.
     """
-    return dataset[FEATURE_COLUMNS].describe(
-        include="all"
-    ).T
+    return dataset[NUMERIC_FEATURE_COLUMNS].describe().T
 
 
 def describe_targets(dataset: pd.DataFrame) -> pd.DataFrame:
     """
-    Generate descriptive statistics for the dataset targets.
+    Generate descriptive statistics for target variables.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
+        dataset: Validated predictive maintenance dataset.
 
     Returns:
         DataFrame containing positive and negative counts and rates.
@@ -50,3 +49,24 @@ def describe_targets(dataset: pd.DataFrame) -> pd.DataFrame:
         target_statistics,
         orient="index",
     )
+
+
+def describe_timestamps(dataset: pd.DataFrame) -> dict[str, str]:
+    """
+    Generate descriptive information about dataset timestamps.
+
+    Args:
+        dataset: Validated predictive maintenance dataset.
+
+    Returns:
+        Dictionary containing timestamp range and sampling information.
+    """
+    timestamps = pd.to_datetime(dataset[TIMESTAMP_COLUMN])
+
+    differences = timestamps.diff().dropna()
+
+    return {
+        "start": timestamps.min().isoformat(),
+        "end": timestamps.max().isoformat(),
+        "sampling_interval": str(differences.mode().iloc[0]),
+    }

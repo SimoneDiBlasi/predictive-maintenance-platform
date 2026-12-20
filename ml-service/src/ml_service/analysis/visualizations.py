@@ -1,3 +1,4 @@
+from math import ceil
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -9,71 +10,84 @@ from ml_service.analysis.correlations import (
     calculate_feature_target_correlations,
 )
 from ml_service.datasets.constants import (
-    FEATURE_COLUMNS,
+    NUMERIC_FEATURE_COLUMNS,
     TARGET_COLUMNS,
+    TIMESTAMP_COLUMN,
 )
 
 
-def plot_feature_distributions(dataset: pd.DataFrame) -> Figure:
+def plot_feature_distributions(
+    dataset: pd.DataFrame,
+    sample_size: int = 100_000,
+    random_state: int = 42,
+) -> Figure:
     """
-    Plot distributions of numerical and categorical input features.
+    Plot distributions of numerical input features.
+
+    A sample is used for visualization to reduce memory usage
+    and rendering time on large datasets.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
+        dataset: Validated predictive maintenance dataset.
+        sample_size: Maximum number of records used for plotting.
+        random_state: Random seed for reproducible sampling.
 
     Returns:
         Figure containing feature distribution plots.
     """
+    sample = dataset.sample(
+        n=min(sample_size, len(dataset)),
+        random_state=random_state,
+    )
+
+    columns = 3
+    rows = ceil(len(NUMERIC_FEATURE_COLUMNS) / columns)
     figure, axes = plt.subplots(
-        nrows=3,
-        ncols=2,
+        nrows=rows,
+        ncols=columns,
         figsize=(14, 12),
     )
 
     axes = axes.flatten()
 
-    for index, feature in enumerate(FEATURE_COLUMNS):
+    for index, feature in enumerate(NUMERIC_FEATURE_COLUMNS):
         axis = axes[index]
 
-        if feature == "Type":
-            sns.countplot(
-                data=dataset,
-                x=feature,
-                order=sorted(dataset[feature].unique()),
-                ax=axis,
-            )
-            axis.set_ylabel("Count")
-        else:
-            sns.histplot(
-                data=dataset,
-                x=feature,
-                kde=True,
-                ax=axis,
-            )
-            axis.set_ylabel("Frequency")
+        sns.histplot(
+            data=sample,
+            x=feature,
+            ax=axis,
+        )
 
         axis.set_title(f"Distribution of {feature}")
         axis.set_xlabel(feature)
+        axis.set_ylabel("Frequency")
+
+    for axis in axes[len(NUMERIC_FEATURE_COLUMNS) :]:
+        axis.set_visible(False)
 
     figure.tight_layout()
 
     return figure
 
 
-def plot_target_distributions(dataset: pd.DataFrame) -> Figure:
+def plot_target_distributions(
+    dataset: pd.DataFrame,
+) -> Figure:
     """
-    Plot positive and negative class distributions for all targets.
+    Plot positive and negative class distributions for targets.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
+        dataset: Validated predictive maintenance dataset.
 
     Returns:
         Figure containing target distribution plots.
     """
     figure, axes = plt.subplots(
-        nrows=3,
-        ncols=2,
-        figsize=(14, 12),
+        nrows=1,
+        ncols=len(TARGET_COLUMNS),
+        figsize=(7 * len(TARGET_COLUMNS), 5),
+        squeeze=False,
     )
 
     axes = axes.flatten()
@@ -81,11 +95,7 @@ def plot_target_distributions(dataset: pd.DataFrame) -> Figure:
     for index, target in enumerate(TARGET_COLUMNS):
         axis = axes[index]
 
-        distribution = (
-            dataset[target]
-            .value_counts()
-            .reindex([0, 1], fill_value=0)
-        )
+        distribution = dataset[target].value_counts().reindex([0, 1], fill_value=0)
 
         axis.bar(
             ["No failure", "Failure"],
@@ -97,7 +107,7 @@ def plot_target_distributions(dataset: pd.DataFrame) -> Figure:
 
         for bar in axis.patches:
             axis.annotate(
-                str(int(bar.get_height())),
+                f"{int(bar.get_height()):,}",
                 (
                     bar.get_x() + bar.get_width() / 2,
                     bar.get_height(),
@@ -105,6 +115,42 @@ def plot_target_distributions(dataset: pd.DataFrame) -> Figure:
                 ha="center",
                 va="bottom",
             )
+
+    figure.tight_layout()
+
+    return figure
+
+
+def plot_failure_over_time(
+    dataset: pd.DataFrame,
+) -> Figure:
+    """
+    Plot the number of failures over time using daily aggregation.
+
+    Args:
+        dataset: Validated predictive maintenance dataset.
+
+    Returns:
+        Figure containing daily failure counts.
+    """
+    daily_failures = (
+        dataset.assign(Date=pd.to_datetime(dataset[TIMESTAMP_COLUMN]).dt.floor("D"))
+        .groupby("Date")[TARGET_COLUMNS[0]]
+        .sum()
+    )
+
+    figure, axis = plt.subplots(
+        figsize=(14, 6),
+    )
+
+    axis.plot(
+        daily_failures.index,
+        daily_failures.values,
+    )
+
+    axis.set_title("Daily Machine Failures Over Time")
+    axis.set_xlabel("Date")
+    axis.set_ylabel("Failure Count")
 
     figure.tight_layout()
 
@@ -119,8 +165,8 @@ def plot_correlation_heatmap(
     Plot a heatmap of feature correlations or feature-target correlations.
 
     Args:
-        dataset: Validated AI4I 2020 dataset.
-        include_targets: Whether to include correlations with target variables.
+        dataset: Validated predictive maintenance dataset.
+        include_targets: Whether to include target correlations.
 
     Returns:
         Figure containing the correlation heatmap.
